@@ -2,51 +2,41 @@
 
 [![VidQuery CI](https://github.com/gurleenkaurmalhotra115-jpg/Ask-a-video/actions/workflows/ci.yml/badge.svg)](https://github.com/gurleenkaurmalhotra115-jpg/Ask-a-video/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-65%20passed-brightgreen.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 ![Vector DB: Qdrant](https://img.shields.io/badge/Vector%20DB-Qdrant-DC244C)
 ![UI: Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 
 > **Timestamp-Grounded Video RAG & Empirical Chunking Evaluation**  
 > *Author:* Gurleen Kaur Malhotra, B.Tech IT, Maharaja Surajmal Institute of Technology (MSIT), GGSIPU, New Delhi.  
-> 📖 **[Read the Full Technical Wiki & Viva Defense Guide (WIKI.md)](WIKI.md)** | 📄 **[Read the IEEE Research Paper (paper.pdf)](paper.pdf)**
+> **[Read the Manuscript / Preprint (paper.pdf)](paper.pdf)** *(unreviewed undergraduate manuscript, not peer-reviewed)*
 
 ---
 
-## 📌 About
+## About
 
-**VidQuery ("Ask a Video")** is an open-source, local-first Retrieval-Augmented Generation (RAG) framework for long-form educational STEM lectures. Given a YouTube video URL or pre-indexed lecture, VidQuery:
+**VidQuery ("Ask a Video")** is a local-first Retrieval-Augmented Generation (RAG) system for long-form educational STEM lectures. Given a YouTube video URL or pre-indexed lecture, VidQuery:
 1. Ingests timestamped transcripts (via YouTube captions or local Whisper ASR fallback).
-2. Normalizes punctuation boundaries to avoid ASR splitting artifacts.
+2. Normalizes punctuation boundaries to reduce ASR splitting artifacts.
 3. Partitions transcripts using four pluggable chunking strategies (`fixed_token`, `sentence`, `semantic`, and `time_window`).
 4. Indexes dense embeddings (`sentence-transformers/all-MiniLM-L6-v2`) in local disk-mode Qdrant.
-5. Guards generation with a configurable **Retrieval-Confidence Gate** (`MIN_RETRIEVAL_CONFIDENCE`) to intercept out-of-domain or weak-match queries *before* calling the LLM.
-6. Generates citation-constrained answers via Google Gemini with an **ordered multi-model fallback chain** (`GEMINI_FALLBACK_MODELS`), retries, and disk caching.
-7. Surfaces interactive `▶ mm:ss` buttons that dynamically seek an embedded video player to the exact referenced second.
+5. Guards generation with a configurable **Retrieval-Confidence Gate** (`MIN_RETRIEVAL_CONFIDENCE`) to intercept weak-match or out-of-domain queries before calling the LLM.
+6. Generates citation-constrained answers via Google Gemini with an ordered fallback chain (`GEMINI_FALLBACK_MODELS`), retries, and disk caching.
+7. Surfaces clickable `▶ mm:ss` buttons that seek an embedded video player to the referenced timestamp.
 
-The repository also includes an empirical research study formatted for an **IEEE conference paper** (`paper.tex`), evaluating retrieval quality under MedVidQA temporal intersection metrics ($R@1 \text{ @ IoU} \ge 0.3/0.5/0.7$) across 13 full-length lectures and 156 queries.
-
----
-
-## 🔬 Key Research Findings
-
-1. **Validation of Qu et al. (Vectara, 2024) on Spoken Discourse**:
-   - Across 13 full-length STEM lectures (~20,000 segments) and 156 validated questions, heavy `semantic` chunking failed to outperform simple `fixed_token` partitioning (Hit@1: **4.6% vs 3.1%**, MRR: **0.097 vs 0.087**), while incurring $O(N)$ transformer overhead.
-2. **Search Space Expansion Effect**:
-   - On short lectures ($\le$35 min), video-native `time_window` partitioning achieves **23.3% Hit@1** and the lowest median boundary error (214.5s).
-   - On multi-hour classroom discourses ($>$35 min), lexical dispersion causes flat dense top-1 localization to drop to 3–6%, proving the need for hierarchical chapter-to-chunk indexation.
-3. **Acoustic Robustness (NPTEL / Indian Accents)**:
-   - Despite accented speech and reverberant classroom acoustics, top-4 recall remained strong at **30.0%** in Tier C.
-4. **Two-Stage Hierarchical Video Retrieval (Algorithm 1)**:
-   - Mitigates lexical repetition and secondary topic collisions in long lectures ($>35$ min) by routing search through 5-minute ($T_{\text{macro}}=300\text{s}$) macro blocks before fine-grained micro-chunk ranking.
-   - Evaluated empirically on 90 answerable long-lecture queries across 9 multi-hour courses (`eval/eval_hierarchical.py`).
-5. **Zero-Hallucination & Negative Rejection**:
-   - Dense retrieval provides a **$\Delta = +0.2873$ margin** between answerable queries ($\mu = 0.4223$) and negatives ($\mu = 0.1349$).
-   - Closed-world prompting delivers **100% Negative Rejection Accuracy** on 26 adversarial out-of-domain probes and **100% conditional faithfulness** on retrieved evidence.
+The repository also includes an IEEE-format manuscript (`paper.tex`, preprint, not peer-reviewed) evaluating retrieval quality under MedVidQA temporal intersection metrics across 13 full-length lectures and 156 queries.
 
 ---
 
-## 🏗️ Architecture
+## Key Research Findings
+
+1. **Fixed-token vs. semantic chunking:** Across 13 STEM lectures (~20,000 segments) and 156 queries, semantic chunking did not outperform simple `fixed_token` partitioning while adding $O(N)$ transformer overhead.
+2. **Search space expansion on long lectures:** On short lectures ($\le$35 min), `time_window` partitioning reached 23.3% Hit@1; on multi-hour lectures ($>$35 min), lexical repetition drops flat dense Hit@1 to 3–6%.
+3. **Acoustic robustness:** On reverberant classroom / accented recordings (Tier C / NPTEL), top-4 recall remained at 30.0%.
+4. **Negative rejection:** Closed-world prompting rejected 26/26 out-of-domain probes, though high refusal rates on answerable queries can mask upstream retrieval misses.
+
+---
+
+## Architecture
 
 ```
 YouTube URL / ID
@@ -76,15 +66,14 @@ Top-k Retrieval ──► Grounded Prompt ──► Gemini 3.5 Flash Lite
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```
 ├── app.py                      # Main Streamlit web application (includes Benchmark tab & PDF downloads)
 ├── launch_demo.bat             # One-click Windows launcher (starts server & opens browser)
-├── presentation.html           # Standalone interactive 12-slide HTML presentation deck
-├── paper.pdf                   # Pre-compiled camera-ready 4-page IEEE conference PDF
-├── paper.tex                   # Publication-ready IEEE 2-column LaTeX manuscript
-├── references.bib              # Formal BibTeX bibliography
+├── paper.pdf                   # 4-page IEEE-format manuscript PDF (preprint, not peer-reviewed)
+├── paper.tex                   # IEEE-format 2-column LaTeX manuscript
+├── references.bib              # BibTeX bibliography
 ├── FUTURE_WORK.md              # Hierarchical indexing & multimodal research roadmap
 ├── multimodal.py               # Visual keyframe extraction & thumbnail synchronization
 ├── chunking.py                 # 4 pluggable chunking algorithms & stats
@@ -107,7 +96,7 @@ Top-k Retrieval ──► Grounded Prompt ──► Gemini 3.5 Flash Lite
 │   ├── latex_table_generation.tex # Table 4: Generation faithfulness
 │   ├── retrieval_summary.csv   # Aggregated retrieval metrics
 │   └── generation_eval_summary.csv # Generation evaluation metrics
-├── tests/                      # Full pytest test suite (53 passing tests)
+├── tests/                      # Automated pytest suite
 ├── api.py                      # FastAPI REST backend (/health, /videos/*, /benchmarks)
 ├── docker-compose.yml          # Full stack (FastAPI, Streamlit, Postgres, Redis)
 ├── .github/workflows/ci.yml    # GitHub Actions CI (verify_all.py + pytest)
@@ -118,7 +107,7 @@ Top-k Retrieval ──► Grounded Prompt ──► Gemini 3.5 Flash Lite
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Option A: Local Python Setup
 Clone the repository and set up a Python 3.11 virtual environment:
@@ -192,11 +181,10 @@ python mcp_server.py
 python verify_all.py
 pytest tests/ -v
 ```
-*65/65 tests passing across API, chunking, hierarchical routing, confidence gating, and MCP tools.*
 
 ---
 
-## 📊 Benchmark Reproduction
+## Benchmark Reproduction
 
 To reproduce all evaluations from the research paper:
 
@@ -223,19 +211,20 @@ Generated LaTeX tables and metric summaries will be saved directly into `results
 
 ---
 
-## 📜 Paper Citation
+## Citation
 
 ```bibtex
-@inproceedings{malhotra2026vidquery,
+@misc{malhotra2026vidquery,
   title={Evaluating Chunking Strategies and Temporal Grounding in Long-Form Educational Video RAG Under Acoustic Noise},
   author={Malhotra, Gurleen Kaur},
-  booktitle={Proceedings of Independent Undergraduate Academic Research, MSIT, GGSIPU},
+  note={Undergraduate manuscript / preprint (not peer-reviewed), MSIT, GGSIPU},
   year={2026}
 }
 ```
 
 ---
 
-## 📄 License
+## Data & License
 
-This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
+- **Code:** Licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
+- **Cached Transcripts (`data/transcripts/captions/*.json`):** Contains third-party YouTube lecture transcripts cached solely for non-commercial research and benchmark reproducibility; all rights and copyrights belong to the original video creators.

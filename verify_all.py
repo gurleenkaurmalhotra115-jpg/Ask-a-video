@@ -59,7 +59,6 @@ def main() -> int:
         ("results/latex_table_generation.tex", "Table 4 (Generation Faithfulness)"),
         ("results/retrieval_summary.csv", "Retrieval Summary Metrics"),
         ("results/generation_eval_summary.csv", "Generation Summary Metrics"),
-        ("PRESENTATION.md", "12-Slide Presentation & Defense Deck"),
         ("README.md", "Project Documentation"),
     ]
     for f, desc in paper_files:
@@ -95,7 +94,7 @@ def main() -> int:
 
     print("\n" + "=" * 70)
     if all_passed:
-        print("ALL VERIFICATIONS PASSED! System is 100% submission ready.")
+        print("ALL VERIFICATIONS PASSED.")
     else:
         print("SOME CHECKS FAILED. See messages above.")
     print("=" * 70 + "\n")
